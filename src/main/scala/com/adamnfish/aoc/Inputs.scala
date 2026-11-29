@@ -15,13 +15,19 @@ object Inputs:
   val year = 2026
 
   def dataHome: IO[Path] =
-    Env[IO].get("XDG_DATA_HOME").flatMap {
-      case Some(dir) if dir.nonEmpty => IO.pure(Path(dir))
-      case _ => Files[IO].userHome.map(_ / ".local" / "share")
-    }
+    xdgDir("XDG_DATA_HOME", ".local", "share")
+
+  def configHome: IO[Path] =
+    xdgDir("XDG_CONFIG_HOME", ".config")
 
   def dayDir(day: Int): IO[Path] =
     dataHome.map(_ / "aoc" / year.toString / f"day$day%02d")
 
   def file(day: Int, name: String): IO[Path] =
     dayDir(day).map(_ / s"$name.txt")
+
+  private def xdgDir(envVar: String, default: String*): IO[Path] =
+    Env[IO].get(envVar).flatMap {
+      case Some(dir) if dir.nonEmpty => IO.pure(Path(dir))
+      case _ => Files[IO].userHome.map(home => default.foldLeft(home)(_ / _))
+    }

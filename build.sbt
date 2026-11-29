@@ -19,6 +19,7 @@ lazy val root = (project in file("."))
       "org.typelevel" %% "cats-effect" % "3.7.1",
       "com.lihaoyi" %% "fastparse" % "3.1.1",
       "com.lihaoyi" %% "fansi" % "0.5.1",
+      "com.softwaremill.sttp.client4" %% "fs2" % "4.1.4",
       // test dependencies
       "org.scalatest" %% "scalatest" % "3.2.20" % Test,
       "org.scalacheck" %% "scalacheck" % "1.20.0" % Test,

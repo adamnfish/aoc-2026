@@ -2,14 +2,19 @@ package com.adamnfish.aoc
 
 import cats.effect.IO
 import cats.effect.std.Console
+import fansi.Str
 import fs2.io.file.Files
 import fs2.{Stream, text}
 
 import scala.concurrent.duration.FiniteDuration
 
 object Repl:
-  private val quitCommands = Set("quit", "exit", ":q")
-
+  /** Under `sbt ~run`, ending the REPL with Ctrl-D lets sbt recompile any
+    * changed sources and start a fresh REPL.
+    *
+    * TODO: watch `src/main` with `Files[IO].watch` and exit when a source file
+    * changes, so that `~run` restarts the REPL automatically on save?
+    */
   def run(days: Map[Int, Day]): IO[Unit] =
     val commands =
       fs2.io
@@ -17,51 +22,58 @@ object Repl:
         .through(text.lines)
         .map(_.trim)
         .takeWhile(line => !quitCommands.contains(line))
-        .evalMap(line => handle(days, line) *> prompt)
-    (Stream.exec(intro *> prompt) ++ commands).compile.drain *>
+        .evalMap { line =>
+          handle(days, line)
+            .handleErrorWith(error => show(Output.failure(error))) *> prompt
+        }
+    (Stream.exec(show(Output.intro) *> prompt) ++ commands).compile.drain *>
       Console[IO].println("")
 
-  private def intro: IO[Unit] =
-    Console[IO].println(Output.intro.render)
+  private val quitCommands = Set("quit", "exit", ":q")
 
   private def prompt: IO[Unit] =
     Console[IO].print(Output.prompt.render)
+
+  private def show(str: Str): IO[Unit] =
+    Console[IO].println(str.render)
 
   private def handle(days: Map[Int, Day], line: String): IO[Unit] =
     if line.isEmpty then IO.unit
     else
       Command.parse(line) match
-        case Left(error)    => Console[IO].println(Output.warning(error).render)
-        case Right(command) => execute(days, command)
+        case Left(error)                 => show(Output.warning(error))
+        case Right(solve: Command.Solve) => runSolution(days, solve)
+        case Right(load: Command.Load)   => loadInput(load)
 
-  private def execute(days: Map[Int, Day], command: Command): IO[Unit] =
+  private def runSolution(
+      days: Map[Int, Day],
+      command: Command.Solve
+  ): IO[Unit] =
     days.get(command.day) match
       case None =>
-        Console[IO].println(
-          Output
-            .warning(s"No solution registered for day ${command.day}")
-            .render
-        )
+        show(Output.warning(s"No solution registered for day ${command.day}"))
       case Some(day) =>
-        for
-          path <- Inputs.file(command.day, command.file)
-          exists <- Files[IO].exists(path)
-          _ <-
-            if !exists then
-              Console[IO].println(
-                Output.warning(s"Input file not found: $path").render
-              )
-            else
-              Console[IO].println(Output.header(command).render) *>
-                day.solve(command.part, path).attempt.timed.flatMap {
-                  (duration, result) => report(duration, result)
-                }
-        yield ()
+        Inputs.file(command.day, command.file).flatMap { path =>
+          Files[IO]
+            .exists(path)
+            .ifM(
+              show(Output.solveHeader(command)) *>
+                IO.defer(day.solve(command.part, path)).attempt.timed.flatMap {
+                  (duration, result) =>
+                    report(duration, result.fold(Output.failure, Output.answer))
+                },
+              show(Output.warning(s"Input file `${command.file}` not found: $path"))
+            )
+        }
 
-  private def report(
-      duration: FiniteDuration,
-      result: Either[Throwable, String]
-  ): IO[Unit] =
-    val outcome = result.fold(Output.failure, Output.answer)
-    Console[IO].println(outcome.render) *>
-      Console[IO].println(Output.runTime(duration).render)
+  private def loadInput(command: Command.Load): IO[Unit] =
+    show(Output.loadHeader(command)) *>
+      Fetch.input(command.day).attempt.timed.flatMap { (duration, result) =>
+        report(
+          duration,
+          result.fold(error => Output.error(error.getMessage), Output.saved)
+        )
+      }
+
+  private def report(duration: FiniteDuration, outcome: Str): IO[Unit] =
+    show(outcome) *> show(Output.runTime(duration))

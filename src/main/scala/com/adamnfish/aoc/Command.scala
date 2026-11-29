@@ -4,20 +4,28 @@ enum Part(val number: Int):
   case One extends Part(1)
   case Two extends Part(2)
 
-case class Command(day: Int, part: Part, file: String)
+enum Command:
+  case Solve(day: Int, part: Part, file: String)
+  case Load(day: Int)
 
 object Command:
-  val usage = "usage: <day> <part> <file>, e.g. `1 1 example`"
+  val usage =
+    "usage: <day> <part> <file>, e.g. `1 1 example`, or `load <day>`"
 
   def parse(line: String): Either[String, Command] =
     line.trim.split("\\s+").toList match
+      case List("load", dayStr) =>
+        parseDay(dayStr).map(Load(_))
       case List(dayStr, partStr, file) =>
         for
-          day <- dayStr.toIntOption.toRight(s"invalid day: $dayStr")
+          day <- parseDay(dayStr)
           part <- partStr match
             case "1"   => Right(Part.One)
             case "2"   => Right(Part.Two)
             case other => Left(s"invalid part (expected 1 or 2): $other")
-        yield Command(day, part, file)
+        yield Solve(day, part, file)
       case _ =>
         Left(usage)
+
+  private def parseDay(dayStr: String): Either[String, Int] =
+    dayStr.toIntOption.toRight(s"invalid day: $dayStr")

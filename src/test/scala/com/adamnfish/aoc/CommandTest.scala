@@ -5,20 +5,28 @@ import org.scalatest.matchers.should.Matchers
 
 class CommandTest extends AnyFreeSpec with Matchers:
   "parse" - {
-    "parses a valid command" in {
+    "parses a solve command" in {
       Command.parse("1 2 example") shouldBe Right(
-        Command(1, Part.Two, "example")
+        Command.Solve(1, Part.Two, "example")
       )
     }
 
     "tolerates extra whitespace" in {
       Command.parse("  12   1  input ") shouldBe Right(
-        Command(12, Part.One, "input")
+        Command.Solve(12, Part.One, "input")
       )
+    }
+
+    "parses a load command" in {
+      Command.parse("load 3") shouldBe Right(Command.Load(3))
     }
 
     "rejects a non-numeric day" in {
       Command.parse("one 1 example").isLeft shouldBe true
+    }
+
+    "rejects a load command with a non-numeric day" in {
+      Command.parse("load three").isLeft shouldBe true
     }
 
     "rejects a part other than 1 or 2" in {

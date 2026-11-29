@@ -18,5 +18,6 @@ trait Day:
 
 object Days:
   val all: Map[Int, Day] = Map(
+    0 -> Day00, // Fake day for testing the framework
     1 -> Day01
   )
