@@ -1,0 +1,34 @@
+# sbt / Scala build output
+target/
+project/target/
+project/project/
+.bsp/
+.bloop/
+.metals/
+metals.sbt
+.scala-build/
+
+# IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Claude Code (personal settings; shared .claude/settings.json is kept)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Emacs
+*~
+\#*\#
+.\#*
+.projectile
+.dir-locals-2.el
+
+# macOS
+.DS_Store
+
+# Logs and environment
+*.log
+.env
