@@ -1,17 +1,15 @@
 package com.adamnfish.aoc
 
-import cats.effect.IO
 import com.adamnfish.aoc.days.*
-import fs2.io.file.Path
 
-/** A day's solution. Each part receives the path of the selected input file and
-  * is responsible for reading and parsing it.
+/** A day's solution. Each part receives the raw contents of the selected input
+  * file and is responsible for parsing it.
   */
 trait Day:
-  def part1(input: Path): IO[String]
-  def part2(input: Path): IO[String]
+  def part1(input: String): String
+  def part2(input: String): String
 
-  final def solve(part: Part, input: Path): IO[String] =
+  final def solve(part: Part, input: String): String =
     part match
       case Part.One => part1(input)
       case Part.Two => part2(input)

@@ -78,16 +78,33 @@ object Repl:
           Files[IO]
             .exists(path)
             .ifM(
-              show(Output.solveHeader(command)) *>
-                IO.defer(day.solve(command.part, path)).attempt.timed.flatMap {
-                  (duration, result) =>
-                    report(duration, result.fold(Output.failure, Output.answer))
-                },
+              Files[IO].readUtf8(path).compile.string.flatMap { input =>
+                show(Output.solveHeader(command)) *>
+                  solve(day, command.part, input).attempt.timed.flatMap {
+                    (duration, result) =>
+                      report(
+                        duration,
+                        result.fold(Output.failure, Output.answer)
+                      )
+                  }
+              },
               show(
                 Output.warning(s"Input file `${command.file}` not found: $path")
               )
             )
         }
+
+  /** Cats Effect treats a `StackOverflowError` as fatal and would shut down the
+    * REPL, so it is rethrown as an ordinary failure. The stack has unwound by
+    * the time it is caught.
+    */
+  private def solve(day: Day, part: Part, input: String): IO[String] =
+    IO {
+      try day.solve(part, input)
+      catch
+        case error: StackOverflowError =>
+          throw RuntimeException("Stack overflow", error)
+    }
 
   private def loadInput(command: Command.Load): IO[Unit] =
     show(Output.loadHeader(command)) *>

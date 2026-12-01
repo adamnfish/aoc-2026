@@ -81,7 +81,7 @@ An input that has already been downloaded is not fetched again.
 
 ### Add a solution
 
-Each day is an object in `src/main/scala/com/adamnfish/aoc/days` that extends `Day`. Each part receives the path of the chosen input file and returns the answer as an `IO[String]`. New days are registered in the map in `Days.scala`.
+Each day is an object in `src/main/scala/com/adamnfish/aoc/days` that extends `Day`. Each part receives the raw contents of the chosen input file as a `String` and returns the answer as a `String`. New days are registered in the map in `Days.scala`.
 
 ### Run tests
 
