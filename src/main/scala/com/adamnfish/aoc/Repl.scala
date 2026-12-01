@@ -37,7 +37,7 @@ object Repl:
   private def show(str: Str): IO[Unit] =
     Console[IO].println(str.render)
 
-  /** Runs the command on the given line, returning the command that `r` will
+  /** Runs the command on the given id, returning the command that `r` will
     * repeat next.
     */
   private def handle(

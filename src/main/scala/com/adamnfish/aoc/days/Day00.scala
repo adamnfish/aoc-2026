@@ -5,7 +5,7 @@ import com.adamnfish.aoc.Day
 import fs2.Stream
 import fs2.io.file.{Files, Path}
 
-/** Demo puzzle: the input has one integer per line. */
+/** Demo puzzle: the input has one integer per id. */
 object Day00 extends Day:
   def part1(input: Path): IO[String] =
     numbers(input).compile.foldMonoid
