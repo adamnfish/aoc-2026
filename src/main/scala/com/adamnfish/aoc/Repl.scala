@@ -15,16 +15,16 @@ object Repl:
     * TODO: watch `src/main` with `Files[IO].watch` and exit when a source file
     * changes, so that `~run` restarts the REPL automatically on save?
     */
-  def run(days: Map[Int, Day]): IO[Unit] =
+  def run(days: Map[Int, Day], initial: Option[String]): IO[Unit] =
+    val initialLines =
+      Stream.emits(initial.toList).evalTap(line => Console[IO].println(line))
+    val stdinLines = fs2.io.stdinUtf8[IO](4096).through(text.lines)
     val commands =
-      fs2.io
-        .stdinUtf8[IO](4096)
-        .through(text.lines)
+      (initialLines ++ stdinLines)
         .map(_.trim)
         .takeWhile(line => !quitCommands.contains(line))
-        .evalMap { line =>
-          handle(days, line)
-            .handleErrorWith(error => show(Output.failure(error))) *> prompt
+        .evalMapAccumulate(Option.empty[Command]) { (last, line) =>
+          handle(days, last, line).flatTap(_ => prompt).map((_, ()))
         }
     (Stream.exec(show(Output.intro) *> prompt) ++ commands).compile.drain *>
       Console[IO].println("")
@@ -37,13 +37,34 @@ object Repl:
   private def show(str: Str): IO[Unit] =
     Console[IO].println(str.render)
 
-  private def handle(days: Map[Int, Day], line: String): IO[Unit] =
-    if line.isEmpty then IO.unit
+  /** Runs the command on the given line, returning the command that `r` will
+    * repeat next.
+    */
+  private def handle(
+      days: Map[Int, Day],
+      last: Option[Command],
+      line: String
+  ): IO[Option[Command]] =
+    if line.isEmpty then IO.pure(last)
     else
       Command.parse(line) match
-        case Left(error)                 => show(Output.warning(error))
-        case Right(solve: Command.Solve) => runSolution(days, solve)
-        case Right(load: Command.Load)   => loadInput(load)
+        case Left(error) =>
+          show(Output.warning(error)).as(last)
+        case Right(Command.Replay) =>
+          last match
+            case None =>
+              show(Output.warning("No previous command to repeat")).as(last)
+            case Some(command) =>
+              execute(days, command).as(last)
+        case Right(command) =>
+          execute(days, command).as(Some(command))
+
+  private def execute(days: Map[Int, Day], command: Command): IO[Unit] =
+    (command match
+      case solve: Command.Solve => runSolution(days, solve)
+      case load: Command.Load   => loadInput(load)
+      case Command.Replay       => IO.unit
+    ).handleErrorWith(error => show(Output.failure(error)))
 
   private def runSolution(
       days: Map[Int, Day],
@@ -62,7 +83,9 @@ object Repl:
                   (duration, result) =>
                     report(duration, result.fold(Output.failure, Output.answer))
                 },
-              show(Output.warning(s"Input file `${command.file}` not found: $path"))
+              show(
+                Output.warning(s"Input file `${command.file}` not found: $path")
+              )
             )
         }
 

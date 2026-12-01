@@ -21,6 +21,10 @@ class CommandTest extends AnyFreeSpec with Matchers:
       Command.parse("load 3") shouldBe Right(Command.Load(3))
     }
 
+    "parses a replay command" in {
+      Command.parse("r") shouldBe Right(Command.Replay)
+    }
+
     "rejects a non-numeric day" in {
       Command.parse("one 1 example").isLeft shouldBe true
     }

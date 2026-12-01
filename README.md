@@ -21,6 +21,12 @@ sbt ~run
 
 Pressing Ctrl-D (or typing `quit`) ends the REPL. If any source files have changed, sbt recompiles them and starts a fresh REPL. Without any changes, sbt waits for one, and from there pressing `r` starts the REPL again straight away, while pressing Enter stops sbt.
 
+Any arguments given to `run` are treated as the REPL's first line of input. The following command runs day 1, part 1 with the example input each time the REPL starts, which is useful while working on a solution:
+
+```bash
+sbt "~run 1 1 example"
+```
+
 ### Run a solution
 
 ```
@@ -34,6 +40,8 @@ For example:
 ```
 
 The REPL prints the answer along with how long the solution took to run. Day 0 is a demo that sums the numbers in its input file.
+
+Typing `r` repeats the previous command. The terminal's own history (pressing the up arrow) does not work, because sbt passes input to the REPL without line editing.
 
 ### Fetch puzzle inputs
 

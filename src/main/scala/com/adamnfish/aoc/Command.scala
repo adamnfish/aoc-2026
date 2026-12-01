@@ -7,13 +7,16 @@ enum Part(val number: Int):
 enum Command:
   case Solve(day: Int, part: Part, file: String)
   case Load(day: Int)
+  case Replay
 
 object Command:
   val usage =
-    "usage: <day> <part> <file>, e.g. `1 1 example`, or `load <day>`"
+    "usage: <day> <part> <file> (e.g. `1 1 example`), `load <day>`, `r` to repeat the last command"
 
   def parse(line: String): Either[String, Command] =
     line.trim.split("\\s+").toList match
+      case List("r") =>
+        Right(Replay)
       case List("load", dayStr) =>
         parseDay(dayStr).map(Load(_))
       case List(dayStr, partStr, file) =>

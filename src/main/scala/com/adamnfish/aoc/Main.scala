@@ -1,7 +1,11 @@
 package com.adamnfish.aoc
 
-import cats.effect.{IO, IOApp}
+import cats.effect.{ExitCode, IO, IOApp}
 
-object Main extends IOApp.Simple:
-  def run: IO[Unit] =
-    Repl.run(Days.all)
+/** Any arguments are treated as the REPL's first line of input, so that
+  * `sbt "~run 1 1 example"` runs that solution each time the REPL starts.
+  */
+object Main extends IOApp:
+  def run(args: List[String]): IO[ExitCode] =
+    val initial = Option.when(args.nonEmpty)(args.mkString(" "))
+    Repl.run(Days.all, initial).as(ExitCode.Success)
