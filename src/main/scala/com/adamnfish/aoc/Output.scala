@@ -131,6 +131,8 @@ object Output:
   def loadHeader(command: Command.Load): Str =
     Bold.On("load") ++ divider ++ dayField(command.day)
 
+  val sessionHeader: Str = Bold.On("session")
+
   def saved(path: Path): Str =
     Bold.Faint("saved to ") ++ Bold.On(path.toString)
 

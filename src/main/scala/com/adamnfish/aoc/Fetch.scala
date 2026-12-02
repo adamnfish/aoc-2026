@@ -3,7 +3,7 @@ package com.adamnfish.aoc
 import cats.effect.IO
 import cats.effect.std.Env
 import fs2.Stream
-import fs2.io.file.{Files, Path}
+import fs2.io.file.{Files, Path, PosixPermissions}
 import sttp.client4.*
 import sttp.client4.httpclient.fs2.HttpClientFs2Backend
 
@@ -30,12 +30,33 @@ object Fetch:
       _ <- Stream.emit(body).through(Files[IO].writeUtf8(path)).compile.drain
     yield path
 
+  def sessionFile: IO[Path] =
+    Inputs.configHome.map(_ / "aoc" / "session")
+
+  /** Whether the `AOC_SESSION` environment variable is set, which takes
+    * precedence over the saved session cookie.
+    */
+  def sessionInEnv: IO[Boolean] =
+    Env[IO].get("AOC_SESSION").map(_.exists(_.trim.nonEmpty))
+
+  /** Saves the session cookie, readable only by the user. */
+  def saveSession(token: String): IO[Path] =
+    val ownerOnly = PosixPermissions.fromOctal("600")
+    for
+      file <- sessionFile
+      _ <- file.parent.fold(IO.unit)(Files[IO].createDirectories(_))
+      exists <- Files[IO].exists(file)
+      _ <- IO.unlessA(exists)(Files[IO].createFile(file, ownerOnly))
+      _ <- ownerOnly.fold(IO.unit)(Files[IO].setPosixPermissions(file, _))
+      _ <- Stream.emit(token).through(Files[IO].writeUtf8(file)).compile.drain
+    yield file
+
   private def session: IO[String] =
     Env[IO].get("AOC_SESSION").flatMap {
       case Some(token) if token.trim.nonEmpty => IO.pure(token.trim)
       case _                                  =>
         for
-          file <- Inputs.configHome.map(_ / "aoc" / "session")
+          file <- sessionFile
           exists <- Files[IO].exists(file)
           token <-
             if exists then Files[IO].readUtf8(file).compile.string.map(_.trim)

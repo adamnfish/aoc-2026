@@ -83,13 +83,14 @@ Example input(s) can be copied into these files by hand from the puzzle descript
 
 First, get your session cookie from the Advent of Code website (inspect cookies in browser dev tools, and copy the `session` value).
 
-Save it to `~/.config/aoc/session` (or under `$XDG_CONFIG_HOME` when that is set):
-```bash
-mkdir -p ~/.config/aoc
-pbpaste > ~/.config/aoc/session
+Save it from the REPL:
+```
+> session 53616c74...    # or `s <cookie>`
 ```
 
-The cookie value can also be provided in an `AOC_SESSION` environment variable, provided to the sbt server.
+This writes it to `~/.config/aoc/session` (or under `$XDG_CONFIG_HOME` when that is set), readable only by you. Saving again replaces the previous cookie, which is useful when it expires. A pasted `session=` prefix is removed.
+
+The cookie value can also be provided in an `AOC_SESSION` environment variable, provided to the sbt server. When that is set, it is used instead of the saved cookie.
 
 Then fetch the input from the REPL:
 ```

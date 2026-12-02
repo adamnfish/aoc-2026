@@ -48,6 +48,8 @@ object Repl:
       Command.parse(line) match
         case Left(error) =>
           show(Output.warning(error)).as(last)
+        case Right(save: Command.SaveSession) =>
+          execute(days, save).as(last)
         case Right(Command.Help) =>
           show(Output.usage).as(last)
         case Right(Command.Replay) =>
@@ -69,9 +71,10 @@ object Repl:
 
   private def execute(days: Map[Int, Day], command: Command): IO[Unit] =
     (command match
-      case solve: Command.Solve      => runSolution(days, solve)
-      case load: Command.Load        => loadInput(load)
-      case Command.Perf(Some(solve)) => checkPerformance(days, solve)
+      case solve: Command.Solve       => runSolution(days, solve)
+      case load: Command.Load         => loadInput(load)
+      case Command.Perf(Some(solve))  => checkPerformance(days, solve)
+      case Command.SaveSession(token) => saveSession(token)
       case Command.Perf(None) | Command.Replay | Command.Help => IO.unit
     ).handleErrorWith(error => show(Output.failure(error)))
 
@@ -181,6 +184,22 @@ object Repl:
           duration,
           result.fold(error => Output.error(error.getMessage), Output.saved)
         )
+      }
+
+  private def saveSession(token: String): IO[Unit] =
+    show(Output.sessionHeader) *>
+      Fetch.saveSession(token).attempt.flatMap {
+        case Left(error) => show(Output.error(error.getMessage))
+        case Right(path) =>
+          show(Output.saved(path)) *>
+            Fetch.sessionInEnv.ifM(
+              show(
+                Output.warning(
+                  "AOC_SESSION is set, and `load` uses it instead of the saved cookie"
+                )
+              ),
+              IO.unit
+            )
       }
 
   private def report(duration: FiniteDuration, outcome: Str): IO[Unit] =

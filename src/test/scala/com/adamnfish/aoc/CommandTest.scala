@@ -57,6 +57,19 @@ class CommandTest extends AnyFreeSpec with Matchers:
         )
     }
 
+    "parses a session command" in {
+      for name <- List("s", "session") do
+        Command.parse(s"$name abc123") shouldBe Right(
+          Command.SaveSession("abc123")
+        )
+    }
+
+    "strips a `session=` prefix from a pasted cookie" in {
+      Command.parse("s session=abc123") shouldBe Right(
+        Command.SaveSession("abc123")
+      )
+    }
+
     "rejects a non-numeric day" in {
       Command.parse("one 1 example").isLeft shouldBe true
     }

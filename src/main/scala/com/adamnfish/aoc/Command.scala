@@ -10,6 +10,9 @@ enum Command:
   case Replay
   case Help
 
+  /** Saves the adventofcode.com session cookie, for fetching inputs. */
+  case SaveSession(token: String)
+
   /** A performance check of the given solve, or of the previous command. */
   case Perf(target: Option[Solve])
 
@@ -22,6 +25,7 @@ object Command:
   val repeat = Names("r", "repeat")
   val perf = Names("p", "perf")
   val load = Names("l", "load")
+  val session = Names("s", "session")
   val help = Names("h", "help")
   val quit = Names("q", "quit")
 
@@ -34,6 +38,7 @@ object Command:
     s"$repeat" -> "repeat the last command",
     s"$perf [<day> <part> <file>]" -> "check the performance of a solution (default: the last one)",
     s"$load <day>" -> "fetch a day's puzzle input",
+    s"$session <cookie>" -> "save your adventofcode.com session cookie, for `load`",
     s"$help" -> "list these commands",
     s"$quit" -> "exit"
   )
@@ -44,6 +49,8 @@ object Command:
         Right(Replay)
       case List(help()) =>
         Right(Help)
+      case List(session(), token) =>
+        Right(SaveSession(token.stripPrefix("session=")))
       case List(load(), dayStr) =>
         parseDay(dayStr).map(Load(_))
       case List(perf()) =>
