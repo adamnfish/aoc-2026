@@ -41,7 +41,7 @@ For example:
 
 The REPL prints the answer along with how long the solution took to run. Day 0 is a demo that sums the numbers in its input file.
 
-Typing `r` repeats the previous command. The terminal's own history (pressing the up arrow) does not work, because sbt passes input to the REPL without line editing.
+Typing `help` lists the commands. Typing `r` repeats the previous command. The terminal's own history (pressing the up arrow) does not work, because sbt passes input to the REPL without line editing.
 
 ### Check a solution's performance
 

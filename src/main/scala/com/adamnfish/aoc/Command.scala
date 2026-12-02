@@ -8,18 +8,28 @@ enum Command:
   case Solve(day: Int, part: Part, file: String)
   case Load(day: Int)
   case Replay
+  case Help
 
   /** A performance check of the given solve, or of the previous command. */
   case Perf(target: Option[Solve])
 
 object Command:
-  val usage =
-    "usage: <day> <part> <file> (e.g. `1 1 example`), `load <day>`, `r` to repeat the last command, `p` to check its performance"
+  /** Each command's syntax and what it does, for the REPL's help. */
+  val usage: List[(String, String)] = List(
+    "<day> <part> <file>" -> "run a solution, e.g. `1 1 example`",
+    "r" -> "repeat the last command",
+    "p [<day> <part> <file>]" -> "check the performance of a solution (default: the last one)",
+    "load <day>" -> "fetch a day's puzzle input",
+    "help" -> "list these commands",
+    "quit" -> "exit"
+  )
 
   def parse(line: String): Either[String, Command] =
     line.trim.split("\\s+").toList match
       case List("r") =>
         Right(Replay)
+      case List("help") =>
+        Right(Help)
       case List("load", dayStr) =>
         parseDay(dayStr).map(Load(_))
       case List("p") =>
@@ -29,7 +39,9 @@ object Command:
       case List(dayStr, partStr, file) =>
         parseSolve(dayStr, partStr, file)
       case _ =>
-        Left(usage)
+        Left(
+          s"unrecognised command `${line.trim}` (type `help` to list commands)"
+        )
 
   private def parseSolve(
       dayStr: String,

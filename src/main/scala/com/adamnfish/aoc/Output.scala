@@ -17,8 +17,17 @@ object Output:
   val prompt: Str = Color.Cyan("> ")
 
   def intro: Str =
-    Bold.On(s"Advent of Code ${Inputs.year}") ++
-      Bold.Faint(s"  ${Command.usage}, or `quit` to exit")
+    Bold.On(s"Advent of Code ${Inputs.year}") ++ Str("\n") ++ usage
+
+  /** The commands, one per line, with their descriptions lined up. */
+  def usage: Str =
+    val width = Command.usage.map(_._1.length).max
+    Command.usage
+      .map { (syntax, description) =>
+        Str("  ") ++ Color.Cyan(syntax.padTo(width, ' ')) ++
+          Bold.Faint(s"  $description")
+      }
+      .reduce(_ ++ Str("\n") ++ _)
 
   def solveHeader(command: Command.Solve): Str =
     dayField(command.day) ++ divider ++

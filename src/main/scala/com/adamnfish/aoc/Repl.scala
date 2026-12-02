@@ -50,6 +50,8 @@ object Repl:
       Command.parse(line) match
         case Left(error) =>
           show(Output.warning(error)).as(last)
+        case Right(Command.Help) =>
+          show(Output.usage).as(last)
         case Right(Command.Replay) =>
           last match
             case None =>
@@ -69,10 +71,10 @@ object Repl:
 
   private def execute(days: Map[Int, Day], command: Command): IO[Unit] =
     (command match
-      case solve: Command.Solve                => runSolution(days, solve)
-      case load: Command.Load                  => loadInput(load)
-      case Command.Perf(Some(solve))           => checkPerformance(days, solve)
-      case Command.Perf(None) | Command.Replay => IO.unit
+      case solve: Command.Solve      => runSolution(days, solve)
+      case load: Command.Load        => loadInput(load)
+      case Command.Perf(Some(solve)) => checkPerformance(days, solve)
+      case Command.Perf(None) | Command.Replay | Command.Help => IO.unit
     ).handleErrorWith(error => show(Output.failure(error)))
 
   private def runSolution(

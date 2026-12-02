@@ -39,6 +39,10 @@ class CommandTest extends AnyFreeSpec with Matchers:
       Command.parse("p 1 3 input").isLeft shouldBe true
     }
 
+    "parses a help command" in {
+      Command.parse("help") shouldBe Right(Command.Help)
+    }
+
     "rejects a non-numeric day" in {
       Command.parse("one 1 example").isLeft shouldBe true
     }
