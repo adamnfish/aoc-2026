@@ -25,6 +25,84 @@ object Output:
       field("part", command.part.number.toString) ++ divider ++
       field("file", command.file)
 
+  def perfHeader(command: Command.Solve): Str =
+    solveHeader(command) ++ divider ++ Bold.On("performance check")
+
+  /** Shown while the runs are in progress, on a line that is overwritten. */
+  def perfProgress(runs: Int, elapsed: FiniteDuration): String =
+    val line = Bold.Faint(
+      s"running… $runs runs, ${formatDuration(elapsed)} " +
+        s"(up to ${PerfCheck.budget.toSeconds} s)"
+    )
+    clearLine + line.render
+
+  val clearLine: String = "\r\u001b[2K"
+
+  def inconsistentAnswers(answers: Set[String]): Str =
+    warning(
+      s"Runs gave ${answers.size} different answers: " +
+        answers.toList.sorted.take(3).mkString(", ")
+    )
+
+  /** A sparkline of every run, with the warm-up runs faint, followed by a
+    * summary of the settled runs.
+    */
+  def perfSummary(summary: PerfCheck.Summary): Str =
+    import summary.settled
+    // Warm-up and measured runs get half the sparkline each, so that no column
+    // mixes the two
+    val (warmupTimes, measuredTimes) = summary.times.splitAt(summary.warmup)
+    val warmupColumns = PerfCheck.warmupColumns(warmupTimes, sparkWidth / 2)
+    val columns =
+      warmupColumns ++ PerfCheck.sparkColumns(measuredTimes, sparkWidth / 2)
+    val (warmup, measured) = PerfCheck
+      .sparkLevels(columns, sparkChars.length)
+      .map(sparkChars)
+      .splitAt(warmupColumns.size)
+    val sparkline =
+      Bold.Faint(warmup.mkString) ++ Color.Green(measured.mkString)
+    val lines = List(
+      perfLine("runs", sparkline),
+      perfLine(
+        "",
+        Bold.Faint(
+          s"${summary.warmup} warm-up, ${summary.measured} measured " +
+            s"(log scale, ${formatDuration(columns.min)} … " +
+            s"${formatDuration(columns.max)})"
+        )
+      ),
+      perfLine("first", timing(summary.first)),
+      perfLine(
+        "median",
+        timing(settled.median) ++
+          Bold.Faint(f"  ${summary.speedup}%.1f× the speed of the first run")
+      ),
+      perfLine(
+        "mean ± σ",
+        Str(
+          s"${formatDuration(settled.mean)} ± ${formatDuration(settled.stdDev)}"
+        )
+      ),
+      perfLine(
+        "min … max",
+        Str(s"${formatDuration(settled.min)} … ${formatDuration(settled.max)}")
+      )
+    ) ++ Option
+      .unless(summary.settledDown)(
+        warning(
+          f"Run time changed by ${summary.drift * 100}%+.0f%% across the " +
+            "measured runs, so it may not have settled"
+        )
+      )
+      .toList
+    lines.reduce(_ ++ Str("\n") ++ _)
+
+  private val sparkWidth = 60
+  private val sparkChars = "▁▂▃▄▅▆▇█".toVector
+
+  private def perfLine(label: String, value: Str): Str =
+    Bold.Faint(f"$label%-10s") ++ value
+
   def loadHeader(command: Command.Load): Str =
     Bold.On("load") ++ divider ++ dayField(command.day)
 
@@ -44,11 +122,14 @@ object Output:
     Color.Red(Bold.On("FAILED")) ++ Str(" ") ++ Color.Red(message)
 
   def runTime(duration: FiniteDuration): Str =
+    Bold.Faint("⏱ ") ++ timing(duration)
+
+  private def timing(duration: FiniteDuration): Str =
     val colour =
       if duration < warnAfter then Color.Green
       else if duration < slowAfter then Color.Yellow
       else Color.Red
-    Bold.Faint("⏱ ") ++ (Bold.Faint ++ colour)(formatDuration(duration))
+    (Bold.Faint ++ colour)(formatDuration(duration))
 
   def warning(message: String): Str =
     Color.Yellow(message)

@@ -25,6 +25,20 @@ class CommandTest extends AnyFreeSpec with Matchers:
       Command.parse("r") shouldBe Right(Command.Replay)
     }
 
+    "parses a performance check of the previous command" in {
+      Command.parse("p") shouldBe Right(Command.Perf(None))
+    }
+
+    "parses a performance check of a given solve" in {
+      Command.parse("p 1 2 input") shouldBe Right(
+        Command.Perf(Some(Command.Solve(1, Part.Two, "input")))
+      )
+    }
+
+    "rejects a performance check with an invalid part" in {
+      Command.parse("p 1 3 input").isLeft shouldBe true
+    }
+
     "rejects a non-numeric day" in {
       Command.parse("one 1 example").isLeft shouldBe true
     }
