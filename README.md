@@ -50,15 +50,16 @@ Typing `help` lists the commands. Typing `r` repeats the previous command. The t
 > p 1 2 input     # Check the performance of day 1, part 2 with real input
 ```
 
-A solution's first run includes JIT compilation, so it is slower than later runs. A performance check runs the solution repeatedly for about 5 seconds (at least 6 times) and treats the first half of the runs as warm-up. It shows a sparkline of every run, with warm-up runs faint and measured runs green, and then summarises the measured runs: median, mean ± standard deviation, and range. The sparkline has a log scale, and its warm-up half gives the earliest runs a column each so that the JIT's progress is visible. If the measured run time is still changing, the check says that it may not have settled.
+A solution's first run includes JIT compilation, so it is slower than later runs. A performance check runs the solution repeatedly for about 5 seconds (at least 6 times) and treats the first half of the runs as warm-up. It shows a sparkline of every run, with warm-up runs faint and measured runs green, and then summarises each phase: the warm-up runs (faint) with the first run's time, and the measured runs (green) with their median, mean ± standard deviation, and range. The sparkline has a log scale, and its warm-up half gives the earliest runs a column each so that the JIT's progress is visible. If the measured run time is still changing, the check says that it may not have settled.
 
 ```
-runs      █▇▇▆▆█▆▆▅▅▄▄▄▃▃▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-          6262 warm-up, 6262 measured (log scale, 0.352 ms … 5.686 ms)
-first     4.842 ms
-median    0.355 ms  13.6× the speed of the first run
-mean ± σ  0.368 ms ± 0.088 ms
-min … max 0.344 ms … 4.137 ms
+runs        █▇▇▆█▆▆▆▅▅▄▄▄▃▃▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+            log scale, 0.344 ms … 5.982 ms
+warm-up     6294 runs, first run took 4.955 ms
+measured    6294 runs
+  median    0.348 ms  14.2× the speed of the first run
+  mean ± σ  0.362 ms ± 0.067 ms
+  min … max 0.337 ms … 2.089 ms
 ```
 
 ### Fetch puzzle inputs

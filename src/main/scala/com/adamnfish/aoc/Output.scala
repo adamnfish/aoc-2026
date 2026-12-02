@@ -53,8 +53,9 @@ object Output:
         answers.toList.sorted.take(3).mkString(", ")
     )
 
-  /** A sparkline of every run, with the warm-up runs faint, followed by a
-    * summary of the settled runs.
+  /** A sparkline of every run followed by a summary of each phase. Warm-up runs
+    * are faint and measured runs are green, in the sparkline and the summary
+    * alike, so the summary's timings are not coloured by speed.
     */
   def perfSummary(summary: PerfCheck.Summary): Str =
     import summary.settled
@@ -68,32 +69,45 @@ object Output:
       .sparkLevels(columns, sparkChars.length)
       .map(sparkChars)
       .splitAt(warmupColumns.size)
-    val sparkline =
-      Bold.Faint(warmup.mkString) ++ Color.Green(measured.mkString)
     val lines = List(
-      perfLine("runs", sparkline),
       perfLine(
+        Bold.Faint,
+        "runs",
+        warmupStyle(warmup.mkString) ++
+          measuredStyle(measured.mkString)
+      ),
+      perfLine(
+        Bold.Faint,
         "",
         Bold.Faint(
-          s"${summary.warmup} warm-up, ${summary.measured} measured " +
-            s"(log scale, ${formatDuration(columns.min)} … " +
-            s"${formatDuration(columns.max)})"
+          s"log scale, ${formatDuration(columns.min)} … " +
+            s"${formatDuration(columns.max)}"
         )
       ),
-      perfLine("first", timing(summary.first)),
       perfLine(
-        "median",
-        timing(settled.median) ++
+        warmupStyle,
+        "warm-up",
+        warmupStyle(
+          s"${summary.warmup} runs, first run took ${formatDuration(summary.first)}"
+        )
+      ),
+      perfLine(measuredStyle, "measured", Str(s"${summary.measured} runs")),
+      perfLine(
+        measuredStyle,
+        "  median",
+        Bold.On(formatDuration(settled.median)) ++
           Bold.Faint(f"  ${summary.speedup}%.1f× the speed of the first run")
       ),
       perfLine(
-        "mean ± σ",
+        measuredStyle,
+        "  mean ± σ",
         Str(
           s"${formatDuration(settled.mean)} ± ${formatDuration(settled.stdDev)}"
         )
       ),
       perfLine(
-        "min … max",
+        measuredStyle,
+        "  min … max",
         Str(s"${formatDuration(settled.min)} … ${formatDuration(settled.max)}")
       )
     ) ++ Option
@@ -106,11 +120,13 @@ object Output:
       .toList
     lines.reduce(_ ++ Str("\n") ++ _)
 
+  private val warmupStyle = Bold.Faint
+  private val measuredStyle = Color.Green
   private val sparkWidth = 60
   private val sparkChars = "▁▂▃▄▅▆▇█".toVector
 
-  private def perfLine(label: String, value: Str): Str =
-    Bold.Faint(f"$label%-10s") ++ value
+  private def perfLine(style: fansi.Attrs, label: String, value: Str): Str =
+    style(f"$label%-12s") ++ value
 
   def loadHeader(command: Command.Load): Str =
     Bold.On("load") ++ divider ++ dayField(command.day)
