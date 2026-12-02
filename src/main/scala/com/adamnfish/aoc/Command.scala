@@ -14,27 +14,41 @@ enum Command:
   case Perf(target: Option[Solve])
 
 object Command:
+  /** A command's names: a one-character short name and a long one. */
+  case class Names(short: String, long: String):
+    def unapply(word: String): Boolean = word == short || word == long
+    override def toString: String = s"$short, $long"
+
+  val repeat = Names("r", "repeat")
+  val perf = Names("p", "perf")
+  val load = Names("l", "load")
+  val help = Names("h", "help")
+  val quit = Names("q", "quit")
+
+  /** Lines that end the REPL. These aren't parsed as commands. */
+  val quitLines: Set[String] = Set(quit.short, quit.long, "exit", ":q")
+
   /** Each command's syntax and what it does, for the REPL's help. */
   val usage: List[(String, String)] = List(
     "<day> <part> <file>" -> "run a solution, e.g. `1 1 example`",
-    "r" -> "repeat the last command",
-    "p [<day> <part> <file>]" -> "check the performance of a solution (default: the last one)",
-    "load <day>" -> "fetch a day's puzzle input",
-    "help" -> "list these commands",
-    "quit" -> "exit"
+    s"$repeat" -> "repeat the last command",
+    s"$perf [<day> <part> <file>]" -> "check the performance of a solution (default: the last one)",
+    s"$load <day>" -> "fetch a day's puzzle input",
+    s"$help" -> "list these commands",
+    s"$quit" -> "exit"
   )
 
   def parse(line: String): Either[String, Command] =
     line.trim.split("\\s+").toList match
-      case List("r") =>
+      case List(repeat()) =>
         Right(Replay)
-      case List("help") =>
+      case List(help()) =>
         Right(Help)
-      case List("load", dayStr) =>
+      case List(load(), dayStr) =>
         parseDay(dayStr).map(Load(_))
-      case List("p") =>
+      case List(perf()) =>
         Right(Perf(None))
-      case List("p", dayStr, partStr, file) =>
+      case List(perf(), dayStr, partStr, file) =>
         parseSolve(dayStr, partStr, file).map(solve => Perf(Some(solve)))
       case List(dayStr, partStr, file) =>
         parseSolve(dayStr, partStr, file)

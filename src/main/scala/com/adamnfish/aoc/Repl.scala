@@ -22,14 +22,12 @@ object Repl:
     val commands =
       (initialLines ++ stdinLines)
         .map(_.trim)
-        .takeWhile(line => !quitCommands.contains(line))
+        .takeWhile(line => !Command.quitLines.contains(line))
         .evalMapAccumulate(Option.empty[Command]) { (last, line) =>
           handle(days, last, line).flatTap(_ => prompt).map((_, ()))
         }
     (Stream.exec(show(Output.intro) *> prompt) ++ commands).compile.drain *>
       Console[IO].println("")
-
-  private val quitCommands = Set("quit", "exit", ":q")
 
   private def prompt: IO[Unit] =
     Console[IO].print(Output.prompt.render)

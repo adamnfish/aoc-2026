@@ -19,7 +19,7 @@ aoc-2026 is an interactive prompt that runs puzzle solutions and fetches puzzle 
 sbt ~run
 ```
 
-Pressing Ctrl-D (or typing `quit`) ends the REPL. If any source files have changed, sbt recompiles them and starts a fresh REPL. Without any changes, sbt waits for one, and from there pressing `r` starts the REPL again straight away, while pressing Enter stops sbt.
+Pressing Ctrl-D (or typing `q` or `quit`) ends the REPL. If any source files have changed, sbt recompiles them and starts a fresh REPL. Without any changes, sbt waits for one, and from there pressing `r` starts the REPL again straight away, while pressing Enter stops sbt.
 
 Any arguments given to `run` are treated as the REPL's first line of input. The following command runs day 1, part 1 with the example input each time the REPL starts, which is useful while working on a solution:
 
@@ -41,13 +41,13 @@ For example:
 
 The REPL prints the answer along with how long the solution took to run. Day 0 is a demo that sums the numbers in its input file.
 
-Typing `help` lists the commands. Typing `r` repeats the previous command. The terminal's own history (pressing the up arrow) does not work, because sbt passes input to the REPL without line editing.
+Each command has a one-character short name and a long name, such as `l` and `load`. Typing `h` (or `help`) lists the commands. Typing `r` (or `repeat`) repeats the previous command. The terminal's own history (pressing the up arrow) does not work, because sbt passes input to the REPL without line editing.
 
 ### Check a solution's performance
 
 ```
 > p               # Check the performance of the previous solution
-> p 1 2 input     # Check the performance of day 1, part 2 with real input
+> perf 1 2 input  # Check the performance of day 1, part 2 with real input
 ```
 
 A solution's first run includes JIT compilation, so it is slower than later runs. A performance check runs the solution repeatedly for about 5 seconds (at least 6 times) and treats the first half of the runs as warm-up. It shows a sparkline of every run, with warm-up runs faint and measured runs green, and then summarises each phase: the warm-up runs (faint) with the first run's time, and the measured runs (green) with their median, mean ± standard deviation, and range. The sparkline has a log scale, and its warm-up half gives the earliest runs a column each so that the JIT's progress is visible. If the measured run time is still changing, the check says that it may not have settled.
