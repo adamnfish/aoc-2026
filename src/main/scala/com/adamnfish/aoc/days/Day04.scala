@@ -21,7 +21,7 @@ object Day04 extends Day:
     */
   def instructionsLength(line: IndexedSeq[Colour]): Int = {
     @tailrec
-    def loop(cycleLength: Int): Int = {
+    def loop(cycleLength: Int): Int =
       if (cycleLength >= line.length)
         line.length // we can always write the full line, in a pinch!
       else {
@@ -32,7 +32,6 @@ object Day04 extends Day:
         if (itMatches) cycleLength
         else loop(cycleLength + 1)
       }
-    }
     loop(1)
   }
 
@@ -44,7 +43,7 @@ object Day04 extends Day:
       offset: Int,
       cycleLength: Int,
       line: IndexedSeq[Colour]
-  ): Boolean =
+  ): Boolean = {
     @tailrec
     def loop(cursor: Int, accExpected: Colour): Boolean =
       if (cursor >= line.length) true
@@ -59,6 +58,7 @@ object Day04 extends Day:
         else false
       }
     loop(offset, Colour.Wild)
+  }
 
   enum Colour:
     case Red, Orange, Yellow, Green, Blue, Violet, Wild
@@ -75,7 +75,6 @@ object Day04 extends Day:
         case c   => throw new RuntimeException(s"Unexpected colour '$c'")
       }
     }
-    def matches(c1: Colour, c2: Colour): Boolean = {
+    def matches(c1: Colour, c2: Colour): Boolean =
       if (c1 == Colour.Wild || c2 == Colour.Wild) true
       else c1 == c2
-    }
