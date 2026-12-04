@@ -22,18 +22,15 @@ object Day04 extends Day:
   def instructionsLength(line: IndexedSeq[Colour]): Int = {
     @tailrec
     def loop(cycleLength: Int): Int = {
-      if (cycleLength > line.length)
-        throw new RuntimeException("No valid cycle found (empty line?)")
+      if (cycleLength >= line.length)
+        line.length // we can always write the full line, in a pinch!
       else {
         val itMatches =
           (0 until cycleLength).forall(
             checkAllOccurrencesOf(_, cycleLength, line)
           )
-        if (itMatches) {
-          cycleLength
-        } else {
-          loop(cycleLength + 1)
-        }
+        if (itMatches) cycleLength
+        else loop(cycleLength + 1)
       }
     }
     loop(1)
@@ -41,8 +38,7 @@ object Day04 extends Day:
 
   /** Checks the instruction at this offset matches all future cycles.
     *
-    * If we had a wild `?` in the initial pattern, we'll fix it the first time
-    * we see a real colour at that location.
+    * A wild `?` gets "fixed" by the colour we see.
     */
   def checkAllOccurrencesOf(
       offset: Int,
