@@ -19,5 +19,6 @@ object Days:
     0 -> Day00, // Fake day for testing the framework
     1 -> Day01,
     2 -> Day02,
-    3 -> Day03
+    3 -> Day03,
+    4 -> Day04
   )
