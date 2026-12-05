@@ -7,99 +7,64 @@ import scala.annotation.tailrec
 object Day05 extends Day:
   def part1(input: String): String =
     val operations = Parser.parseLine(input)
-    val combinations = allCombinationsOf3(operations)
-    obtainableNumbers(0L, combinations).sum.toString
+    findReachableNumbers(operations, Some(3), evaluate).sum.toString
 
-  def allCombinationsOf3(
-      operations: Seq[Operation]
-  ): Iterator[Seq[Operation]] =
-    for {
-      a <- operations.iterator
-      b <- operations.iterator
-      c <- operations.iterator
-    } yield Seq(a, b, c)
-
-  def obtainableNumbers(
-      start: Long,
-      allOperations: Iterator[Seq[Operation]]
-  ): Set[Long] = {
-    @tailrec
-    def loop(
-        acc: Set[Long],
-        remainingOperations: Iterator[Seq[Operation]]
-    ): Set[Long] = {
-      if (remainingOperations.isEmpty) acc
-      else
-        val instructions = remainingOperations.next()
-        val (_, newAcc) = instructions.foldLeft(start, acc) {
-          case ((runningTotal, runningAcc), op) =>
-            val next = evaluate1(runningTotal, op)
-            (next, runningAcc + next)
-        }
-        loop(newAcc, remainingOperations)
-    }
-    loop(Set.empty[Long], allOperations)
-  }
-
-  def evaluate1(n: Long, operation: Operation): Long =
-    operation match
-      case Operation.Append(app)       => (n.toString + app.toString).toLong
-      case Operation.Multiply(by)      => n * by
-      case Operation.Divide(by)        => n / by
-      case Operation.Octal             => n.toOctalString.toLong
-      case Operation.Replace(from, to) =>
-        n.toString.replace(from.toString, to.toString).toLong
-      case Operation.Backspace =>
-        n / 10
-
-  // Note: We can stick to Ints for part2, since we're limited to 4 digits
   def part2(input: String): String =
     val operations = Parser.parseLine(input)
+    findReachableNumbers(operations, None, evaluate2).sum.toString
+
+  /** Applies all operations to 0, and continues applying all operations to all
+    * discovered numbers until:
+    *   - we hit the optional "max depth" (part 1)
+    *   - we have found all possible numbers (part 2)
+    * Returns all the numbers that were discovered (including 0).
+    *
+    * This is a re-write that solves part 1 using part 2's (more general) logic.
+    */
+  def findReachableNumbers(
+      operations: Seq[Operation],
+      maxDepth: Option[Int],
+      evaluator: (Int, Operation) => Int
+  ): Set[Int] =
     @tailrec
     def loop(
         allReachableNumbers: Set[Int],
-        mostRecentLayer: Set[Int]
+        mostRecentLayer: Set[Int],
+        depth: Int
     ): Set[Int] =
       val discovered: Set[Int] = mostRecentLayer.foldLeft(Set.empty[Int]) {
         case (discoveries, n) =>
           operations.foldLeft(discoveries) { case (innerAcc, op) =>
-            innerAcc + evaluate2(n, op)
+            innerAcc + evaluator(n, op)
           }
       }
       val newlyDiscovered = discovered -- allReachableNumbers
-      if (newlyDiscovered.isEmpty)
+      if (newlyDiscovered.isEmpty || maxDepth.contains(depth))
         allReachableNumbers
       else
         val newAllReachableNumbers = allReachableNumbers ++ newlyDiscovered
-        loop(newAllReachableNumbers, newlyDiscovered)
-    loop(Set(0), Set(0)).sum.toString
+        loop(newAllReachableNumbers, newlyDiscovered, depth + 1)
+    loop(Set(0), Set(0), 0)
 
-  /** In this version we ignore steps that go over 4 digits. This check only
-    * matters for operations that could have an answer with more digits than the
-    * input
+  /** Applies a button press to the current number.
     */
-  def evaluate2(n: Int, operation: Operation): Int =
+  def evaluate(n: Int, operation: Operation): Int =
     operation match
-      case Operation.Append(app) =>
-        val result = (n.toString + app.toString).toInt
-        if (result > 9999) n
-        else result
-      case Operation.Multiply(by) =>
-        val result = n * by
-        if (result > 9999) n
-        else result
-      case Operation.Divide(by) => // cannot increase # digits
-        n / by
-      case Operation.Octal =>
-        val result = n.toOctalString.toInt
-        if (result > 9999) n
-        else result
-      case Operation.Replace(from, to) => // cannot increase # digits
+      case Operation.Append(app)       => (n.toString + app.toString).toInt
+      case Operation.Multiply(by)      => n * by
+      case Operation.Divide(by)        => n / by
+      case Operation.Octal             => n.toOctalString.toInt
+      case Operation.Replace(from, to) =>
         n.toString.replace(from.toString, to.toString).toInt
-      case Operation.Backspace => // cannot increase # digits
+      case Operation.Backspace =>
         n / 10
 
-  // shared
+  /** A version of the above that ignores results that go beyond 4 digits.
+    */
+  def evaluate2(n: Int, operation: Operation): Int =
+    val result = evaluate(n, operation)
+    if (result > 9999) n
+    else result
 
   enum Operation:
     case Append(n: Int)
@@ -109,6 +74,10 @@ object Day05 extends Day:
     case Octal
     case Backspace
 
+  /** Parses button operations from the puzzle's string format.
+    *
+    * Example: `[9] [*9] [/2] [1->9] [oct] [bksp]`
+    */
   object Parser:
     import fastparse.*, NoWhitespace.*
 

@@ -76,70 +76,70 @@ class Day05Test extends AnyFreeSpec with Matchers:
     }
   }
 
-  "evaluate1" - {
+  "evaluate" - {
     import Operation.*
 
     "append" - {
       "replaces a displayed 0 with the appended number" in {
-        evaluate1(0, Append(3)) shouldEqual 3
+        evaluate(0, Append(3)) shouldEqual 3
       }
 
       "appends the number to the displayed value" in {
-        evaluate1(3, Append(3)) shouldEqual 33
+        evaluate(3, Append(3)) shouldEqual 33
       }
     }
 
     "multiply" - {
       "leaves 0 as 0" in {
-        evaluate1(0, Multiply(11)) shouldEqual 0
+        evaluate(0, Multiply(11)) shouldEqual 0
       }
 
       "multiplies the displayed value" in {
-        evaluate1(123, Multiply(11)) shouldEqual 1353
+        evaluate(123, Multiply(11)) shouldEqual 1353
       }
     }
 
     "divide" - {
       "divides the displayed value, rounding down" in {
-        evaluate1(118, Divide(7)) shouldEqual 16
+        evaluate(118, Divide(7)) shouldEqual 16
       }
 
       "rounds down again when pressed a second time" in {
-        evaluate1(16, Divide(7)) shouldEqual 2
+        evaluate(16, Divide(7)) shouldEqual 2
       }
     }
 
     "replace" - {
       "replaces every instance of the digit" in {
-        evaluate1(101, Replace(1, 8)) shouldEqual 808
+        evaluate(101, Replace(1, 8)) shouldEqual 808
       }
 
       "replaces a displayed 0" in {
-        evaluate1(0, Replace(0, 8)) shouldEqual 8
+        evaluate(0, Replace(0, 8)) shouldEqual 8
       }
     }
 
     "octal" - {
       "replaces the value with the digits of its octal representation" in {
-        evaluate1(123, Octal) shouldEqual 173
+        evaluate(123, Octal) shouldEqual 173
       }
 
       "applies again to the result of a previous press" in {
-        evaluate1(173, Octal) shouldEqual 255
+        evaluate(173, Octal) shouldEqual 255
       }
     }
 
     "backspace" - {
       "removes the rightmost digit" in {
-        evaluate1(26, Backspace) shouldEqual 2
+        evaluate(26, Backspace) shouldEqual 2
       }
 
       "changes a single digit to 0" in {
-        evaluate1(2, Backspace) shouldEqual 0
+        evaluate(2, Backspace) shouldEqual 0
       }
 
       "leaves 0 as 0" in {
-        evaluate1(0, Backspace) shouldEqual 0
+        evaluate(0, Backspace) shouldEqual 0
       }
     }
   }
