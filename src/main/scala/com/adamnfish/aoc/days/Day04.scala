@@ -63,8 +63,8 @@ object Day04 extends Day:
   enum Colour:
     case Red, Orange, Yellow, Green, Blue, Violet, Wild
   object Colour:
-    def fromChar(c: Char): Colour = {
-      c match {
+    def fromChar(c: Char): Colour =
+      c match
         case 'r' => Colour.Red
         case 'o' => Colour.Orange
         case 'y' => Colour.Yellow
@@ -73,8 +73,7 @@ object Day04 extends Day:
         case 'v' => Colour.Violet
         case '?' => Colour.Wild
         case c   => throw new RuntimeException(s"Unexpected colour '$c'")
-      }
-    }
+
     def matches(c1: Colour, c2: Colour): Boolean =
       if (c1 == Colour.Wild || c2 == Colour.Wild) true
       else c1 == c2
