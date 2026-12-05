@@ -14,52 +14,46 @@ class Day05Test extends AnyFreeSpec with Matchers:
   }
 
   "part2" - {
-    "solves the example" ignore {
+    "solves the example" in {
       val input =
-        """""".stripMargin
-      part2(input) shouldEqual ""
+        """[9] [*9] [/2] [1->9] [oct] [bksp]""".stripMargin
+      part2(input) shouldEqual "35332647"
     }
   }
 
   "Parser" - {
     import Operation.*
 
-    def parsed(line: String): Seq[Operation] =
-      Parser.parseLine(line) match
-        case fastparse.Parsed.Success(ops, _) => ops
-        case failure: fastparse.Parsed.Failure =>
-          fail(s"Failed to parse '$line': ${failure.trace().longMsg}")
-
     "parses an append operation" in {
-      parsed("[7]") shouldEqual Seq(Append(7))
+      Parser.parseLine("[7]") shouldEqual Seq(Append(7))
     }
 
     "parses a multi-digit append operation" in {
-      parsed("[123]") shouldEqual Seq(Append(123))
+      Parser.parseLine("[123]") shouldEqual Seq(Append(123))
     }
 
     "parses a multiply operation" in {
-      parsed("[*3]") shouldEqual Seq(Multiply(3))
+      Parser.parseLine("[*3]") shouldEqual Seq(Multiply(3))
     }
 
     "parses a divide operation" in {
-      parsed("[/4]") shouldEqual Seq(Divide(4))
+      Parser.parseLine("[/4]") shouldEqual Seq(Divide(4))
     }
 
     "parses a replace operation" in {
-      parsed("[12->34]") shouldEqual Seq(Replace(12, 34))
+      Parser.parseLine("[12->34]") shouldEqual Seq(Replace(12, 34))
     }
 
     "parses an octal operation" in {
-      parsed("[oct]") shouldEqual Seq(Octal)
+      Parser.parseLine("[oct]") shouldEqual Seq(Octal)
     }
 
     "parses a backspace operation" in {
-      parsed("[bksp]") shouldEqual Seq(Backspace)
+      Parser.parseLine("[bksp]") shouldEqual Seq(Backspace)
     }
 
     "parses a space-separated sequence of operations" in {
-      parsed("[5] [*2] [1->9] [oct] [/3] [bksp]") shouldEqual Seq(
+      Parser.parseLine("[5] [*2] [1->9] [oct] [/3] [bksp]") shouldEqual Seq(
         Append(5),
         Multiply(2),
         Replace(1, 9),
@@ -69,79 +63,179 @@ class Day05Test extends AnyFreeSpec with Matchers:
       )
     }
 
+    "ignores a trailing newline" in {
+      Parser.parseLine("[5] [*2]\n") shouldEqual Seq(Append(5), Multiply(2))
+    }
+
     "fails on an unknown operation" in {
-      Parser.parseLine("[foo]") shouldBe a[fastparse.Parsed.Failure]
+      a[RuntimeException] should be thrownBy Parser.parseLine("[foo]")
     }
 
     "fails on an unclosed bracket" in {
-      Parser.parseLine("[*3") shouldBe a[fastparse.Parsed.Failure]
+      a[RuntimeException] should be thrownBy Parser.parseLine("[*3")
     }
   }
 
-  "evaluate" - {
+  "evaluate1" - {
     import Operation.*
 
     "append" - {
       "replaces a displayed 0 with the appended number" in {
-        evaluate(0, Append(3)) shouldEqual 3
+        evaluate1(0, Append(3)) shouldEqual 3
       }
 
       "appends the number to the displayed value" in {
-        evaluate(3, Append(3)) shouldEqual 33
+        evaluate1(3, Append(3)) shouldEqual 33
       }
     }
 
     "multiply" - {
       "leaves 0 as 0" in {
-        evaluate(0, Multiply(11)) shouldEqual 0
+        evaluate1(0, Multiply(11)) shouldEqual 0
       }
 
       "multiplies the displayed value" in {
-        evaluate(123, Multiply(11)) shouldEqual 1353
+        evaluate1(123, Multiply(11)) shouldEqual 1353
       }
     }
 
     "divide" - {
       "divides the displayed value, rounding down" in {
-        evaluate(118, Divide(7)) shouldEqual 16
+        evaluate1(118, Divide(7)) shouldEqual 16
       }
 
       "rounds down again when pressed a second time" in {
-        evaluate(16, Divide(7)) shouldEqual 2
+        evaluate1(16, Divide(7)) shouldEqual 2
       }
     }
 
     "replace" - {
       "replaces every instance of the digit" in {
-        evaluate(101, Replace(1, 8)) shouldEqual 808
+        evaluate1(101, Replace(1, 8)) shouldEqual 808
       }
 
       "replaces a displayed 0" in {
-        evaluate(0, Replace(0, 8)) shouldEqual 8
+        evaluate1(0, Replace(0, 8)) shouldEqual 8
       }
     }
 
     "octal" - {
       "replaces the value with the digits of its octal representation" in {
-        evaluate(123, Octal) shouldEqual 173
+        evaluate1(123, Octal) shouldEqual 173
       }
 
       "applies again to the result of a previous press" in {
-        evaluate(173, Octal) shouldEqual 255
+        evaluate1(173, Octal) shouldEqual 255
       }
     }
 
     "backspace" - {
       "removes the rightmost digit" in {
-        evaluate(26, Backspace) shouldEqual 2
+        evaluate1(26, Backspace) shouldEqual 2
       }
 
       "changes a single digit to 0" in {
-        evaluate(2, Backspace) shouldEqual 0
+        evaluate1(2, Backspace) shouldEqual 0
       }
 
       "leaves 0 as 0" in {
-        evaluate(0, Backspace) shouldEqual 0
+        evaluate1(0, Backspace) shouldEqual 0
+      }
+    }
+  }
+
+  "evaluate2" - {
+    import Operation.*
+
+    "append" - {
+      "replaces a displayed 0 with the appended number" in {
+        evaluate2(0, Append(3)) shouldEqual 3
+      }
+
+      "appends the number to the displayed value" in {
+        evaluate2(3, Append(3)) shouldEqual 33
+      }
+
+      "allows a result of exactly 4 digits" in {
+        evaluate2(999, Append(9)) shouldEqual 9999
+      }
+
+      "leaves the value unchanged when the result would exceed 4 digits" in {
+        evaluate2(1234, Append(5)) shouldEqual 1234
+      }
+
+      "leaves the value unchanged when a multi-digit append would exceed 4 digits" in {
+        evaluate2(99, Append(123)) shouldEqual 99
+      }
+    }
+
+    "multiply" - {
+      "leaves 0 as 0" in {
+        evaluate2(0, Multiply(11)) shouldEqual 0
+      }
+
+      "multiplies the displayed value" in {
+        evaluate2(123, Multiply(11)) shouldEqual 1353
+      }
+
+      "allows a result of exactly 4 digits" in {
+        evaluate2(4999, Multiply(2)) shouldEqual 9998
+      }
+
+      "leaves the value unchanged when the result would exceed 4 digits" in {
+        evaluate2(5000, Multiply(2)) shouldEqual 5000
+      }
+    }
+
+    "divide" - {
+      "divides the displayed value, rounding down" in {
+        evaluate2(118, Divide(7)) shouldEqual 16
+      }
+
+      "rounds down again when pressed a second time" in {
+        evaluate2(16, Divide(7)) shouldEqual 2
+      }
+    }
+
+    "replace" - {
+      "replaces every instance of the digit" in {
+        evaluate2(101, Replace(1, 8)) shouldEqual 808
+      }
+
+      "replaces a displayed 0" in {
+        evaluate2(0, Replace(0, 8)) shouldEqual 8
+      }
+    }
+
+    "octal" - {
+      "replaces the value with the digits of its octal representation" in {
+        evaluate2(123, Octal) shouldEqual 173
+      }
+
+      "applies again to the result of a previous press" in {
+        evaluate2(173, Octal) shouldEqual 255
+      }
+
+      "allows a result of exactly 4 digits" in {
+        evaluate2(4095, Octal) shouldEqual 7777
+      }
+
+      "leaves the value unchanged when the result would exceed 4 digits" in {
+        evaluate2(4096, Octal) shouldEqual 4096
+      }
+    }
+
+    "backspace" - {
+      "removes the rightmost digit" in {
+        evaluate2(26, Backspace) shouldEqual 2
+      }
+
+      "changes a single digit to 0" in {
+        evaluate2(2, Backspace) shouldEqual 0
+      }
+
+      "leaves 0 as 0" in {
+        evaluate2(0, Backspace) shouldEqual 0
       }
     }
   }
