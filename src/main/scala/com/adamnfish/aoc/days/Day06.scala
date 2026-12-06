@@ -9,13 +9,13 @@ object Day06 extends Day:
   def part1(input: String): String =
     val rawConnections = Parser.parseInputConnections(input)
     val connections = buildConnections(rawConnections)
-    val firstRow = buildRow(None, Set.empty, connections, isfinalRow = false)
+    val firstRow = buildRow(None, Set.empty, connections, isFinalRow = false)
     val middleIndex = firstRow.size / 2
     val (middleRow, _) =
       (1 to middleIndex).foldLeft((firstRow, firstRow.map(_._1).toSet)) {
         case ((row, seen), _) =>
           val nextRow =
-            buildRow(Some(row), seen, connections, isfinalRow = false)
+            buildRow(Some(row), seen, connections, isFinalRow = false)
           (nextRow, seen ++ nextRow.map(_._1))
       }
     middleRow(middleIndex)._1.toString
@@ -76,17 +76,17 @@ object Day06 extends Day:
   def buildGrid(
       connectionData: Map[Int, Set[Int]]
   ): IndexedSeq[IndexedSeq[(Int, Set[Int])]] =
-    val firstRow = buildRow(None, Set.empty, connectionData, isfinalRow = false)
-    val (finalRow, rows, seen) =
+    val firstRow = buildRow(None, Set.empty, connectionData, isFinalRow = false)
+    val (finalMiddleRow, rows, seen) =
       (1 until firstRow.size - 1).foldLeft(
         (firstRow, IndexedSeq(firstRow), firstRow.map(_._1).toSet)
       ) { case ((row, accRows, seen), _) =>
         val nextRow =
-          buildRow(Some(row), seen, connectionData, isfinalRow = false)
+          buildRow(Some(row), seen, connectionData, isFinalRow = false)
         (nextRow, accRows :+ nextRow, seen ++ nextRow.map(_._1))
       }
     val lastRow =
-      buildRow(Some(finalRow), seen, connectionData, isfinalRow = true)
+      buildRow(Some(finalMiddleRow), seen, connectionData, isFinalRow = true)
     rows :+ lastRow
 
   /** An evolution of the simple first attempt, that also accommodates part2. We
@@ -100,14 +100,14 @@ object Day06 extends Day:
       maybeAbove: Option[IndexedSeq[(Int, Set[Int])]],
       included: Set[Int], // numbers we've already put in the grid
       connectionData: Map[Int, Set[Int]],
-      isfinalRow: Boolean
+      isFinalRow: Boolean
   ): IndexedSeq[(Int, Set[Int])] = {
     val firstInRow =
       maybeAbove match
         case None =>
-          // first row, we can pick any corner (edit: that hasn't been seen, for part2)
+          // first row, we can pick any corner
           connectionData.find { case (n, connections) =>
-            connections.size == 2 && !included.contains(n)
+            connections.size == 2
           }.get
         case Some(aboveRow) =>
           // subsequent rows, we pick an edge piece connected to the above row's head that we haven't already used
@@ -115,7 +115,7 @@ object Day06 extends Day:
           candidates.flatMap { candidate =>
             val candidateConnections = connectionData(candidate)
             val expectedSize =
-              if (isfinalRow) 2 else 3
+              if (isFinalRow) 2 else 3
             Option.when {
               candidateConnections.size == expectedSize && !included.contains(
                 candidate
@@ -136,7 +136,7 @@ object Day06 extends Day:
         maybeAbove.map(above => above(cursor)._1).toSet + currentNumber
       // doesn't account for the final row, but we aren't going to go that far
       val requiredConnectionThreshold =
-        if (maybeAbove.isDefined && !isfinalRow) 4
+        if (maybeAbove.isDefined && !isFinalRow) 4
         else 3
       val (nextNumber, nextConnections, isLast) =
         currentCandidates.flatMap { candidate =>
