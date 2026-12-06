@@ -1,6 +1,7 @@
 package com.adamnfish.aoc.days
 
 import com.adamnfish.aoc.Day
+import com.adamnfish.aoc.Utils.Parsing.intParser
 
 import scala.annotation.tailrec
 
@@ -110,5 +111,3 @@ object Day05 extends Day:
       P("oct").map(_ => Operation.Octal)
     def backspace[$: P]: P[Operation] =
       P("bksp").map(_ => Operation.Backspace)
-
-    def intParser[$: P]: P[Int] = P(CharsWhileIn("0-9").!.map(_.toInt))
