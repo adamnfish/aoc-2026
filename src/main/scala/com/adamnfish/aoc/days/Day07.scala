@@ -1,25 +1,44 @@
 package com.adamnfish.aoc.days
 
+import cats.*
+import cats.data.*
+import cats.syntax.all.*
 import com.adamnfish.aoc.Day
 import com.adamnfish.aoc.Utils.Coord
 
 object Day07 extends Day:
   def part1(input: String): String =
     val instructions = Parser.parseInput(input)
-    val result = reduceLocationTree(ID("SHOVEL"), instructions)
+    val result =
+      reduceLocationTree(ID("SHOVEL"), instructions)
+        .value // resolves the Eval to get the answer in a stack-safe way
     s"${result.row},${result.col}"
 
   def part2(input: String): String = ???
 
-  def reduceLocationTree(root: ID, instructions: Map[ID, Instruction]): Coord = {
-    def loop(instruction: Instruction): Coord = {
-      instruction match {
-        case Instruction.At(c) =>
-          c
-        case Instruction.From(delta, id) =>
-          loop(instructions(id)) + delta
-        case Instruction.Between(id1, id2) =>
-          Coord.halfwayBetween(loop(instructions(id1)), loop(instructions(id2)))
+  /** Walks the tree of locations from the root ID (shovel) to fully resolve its
+    * position.
+    *
+    * As a learning exercise, this version uses Cats' Eval, which means this is
+    * stack-safe.
+    */
+  def reduceLocationTree(
+      root: ID,
+      instructions: Map[ID, Instruction]
+  ): Eval[Coord] = {
+    def loop(instruction: Instruction): Eval[Coord] = {
+      Eval.defer {
+        instruction match {
+          case Instruction.At(c) =>
+            Eval.now(c)
+          case Instruction.From(delta, id) =>
+            loop(instructions(id)).map(_ + delta)
+          case Instruction.Between(id1, id2) =>
+            (
+              loop(instructions(id1)),
+              loop(instructions(id2))
+            ).mapN(Coord.halfwayBetween)
+        }
       }
     }
     loop(instructions(root))
