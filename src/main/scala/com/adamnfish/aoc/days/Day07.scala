@@ -6,104 +6,95 @@ import cats.syntax.all.*
 import com.adamnfish.aoc.Day
 import com.adamnfish.aoc.Utils.Coord
 import com.adamnfish.aoc.days.Day07.IndirectInstruction.ReverseBetween
+import com.adamnfish.aoc.days.Day07.Instruction.{At, From}
+
+import scala.annotation.tailrec
 
 object Day07 extends Day:
   def part1(input: String): String =
     val instructions = Parser.parseInput(input)
-    val result =
-      reduceLocationTree(
-        ID("SHOVEL"),
-        instructions
-      ).value // resolves the Eval to get the answer in a stack-safe way
+    val result = findTargetId(
+      ID("SHOVEL"),
+      instructions
+    )
     s"${result.row},${result.col}"
 
   def part2(input: String): String =
     val instructions = Parser.parseInput(input)
-    val result =
-      reduceLocationTree(
-        ID("X"),
-        instructions
-      ).value // resolves the Eval to get the answer in a stack-safe way
+    val result = findTargetId(
+      ID("X"),
+      instructions
+    )
     s"${result.row},${result.col}"
 
-  /** Walks the tree of locations from the root ID (shovel) to fully resolve its
-    * position.
-    *
-    * As a learning exercise, this version uses Cats' Eval, which means this is
-    * stack-safe.
+  /** A new approach for part2. Instead of being clever and building the tree
+    * from the answer, we brute force it from what is knowable.
     */
-  def reduceLocationTree(
-      root: ID,
-      instructions: Map[ID, Instruction]
-  ): Eval[Coord] = {
-    def loop(
-        instruction: Instruction,
-        excluding: Set[ID]
-    ): Eval[Coord] = {
-      Eval.defer {
-        instruction match {
-          case Instruction.At(c) =>
-            Eval.now(c)
-          case Instruction.From(delta, id) =>
-            lookup(id, excluding).map(_ + delta)
-          case Instruction.Between(id1, id2) =>
-            (
-              lookup(id1, excluding),
-              lookup(id2, excluding)
-            ).mapN(Coord.halfwayBetween)
-        }
-      }
-    }
-
-    def resolveIndirectReference(
-        targetId: ID,
-        excluding: Set[ID]
-    ): Eval[Coord] = {
-      Eval.defer {
-        instructions.collectFirst {
-          case (base, Instruction.From(delta, id))
-              if id == targetId && excluding.intersect(Set(base)).isEmpty =>
-            val exclusions = excluding + targetId + base
-            resolveIndirectReference(base, exclusions).map(_ - delta)
-
-          case (base, Instruction.Between(id1: ID, id2: ID))
-              if (id1 == targetId || id2 == targetId) && excluding
-                .intersect(Set(base, id1, id2) - targetId)
-                .isEmpty =>
-            val (id, other) =
-              if (id1 == targetId) (id1, id2)
-              else (id2, id1)
-            val exclusions = excluding + targetId + base
-            (
-              resolveIndirectReference(base, exclusions),
-              lookup(other, exclusions)
-            ).mapN { (baseCoord, otherCoord) =>
-              baseCoord.scaleUp(2) - otherCoord
+  def findTargetId(
+      targetID: ID,
+      allInstructions: Map[ID, Seq[Instruction]]
+  ): Coord = {
+    @tailrec
+    def loop(accFixed: Map[ID, Coord]): Coord = {
+      val newlyResolved = allInstructions
+        .flatMap { case (id, instructions) =>
+          instructions
+            // It turns out we need to consider multiple instructions at once!
+            // We don't have enough information when looking one-by-one like this.
+            // We could start by looking for Betweens where only one coord is known
+            //    in this case, if the other two depend on each other it might be resolvable
+            .flatMap {
+              case Instruction.At(coord) =>
+                Some((id, coord))
+              case Instruction.From(delta, other) =>
+                // simple resolution of `id` first, if `other` is fixed
+                accFixed
+                  .get(other)
+                  .map(coord => (id, coord + delta))
+                  // we can also do "reverse resolution" to fill in `other` if the ID is already fixed
+                  .orElse {
+                    accFixed.get(id).map(coord => (other, coord - delta))
+                  }
+              case Instruction.Between(other1, other2) =>
+                // simple resolution of `id` first, if both `other` coords are fixed
+                (accFixed.get(other1), accFixed.get(other2))
+                  .mapN { case (c1, c2) =>
+                    (id, Coord.halfwayBetween(c1, c2))
+                  }
+                  .orElse {
+                    // we can also do "reverse resolution" of one of the `other` coords if we know `id` and one coord
+                    (
+                      accFixed.get(id),
+                      accFixed
+                        .get(other1)
+                        .map((other2, _))
+                        .orElse(accFixed.get(other2).map((other1, _)))
+                    ).mapN { case (idCoord, (missingId, otherCoord)) =>
+                      (missingId, idCoord.scaleUp(2) - otherCoord)
+                    }
+                  }
+                  .orElse {
+                    // unblock!?!
+                    // we need to look for Betweens where one point is known, and the other two are in a From relationship
+                    // this From gives a relative position, the Between can provide the absolute reference.
+                    // this could be nested though, with chains of betweens that end up resolving to relatively positioned IDs
+                    // the From relationship can also be indirect, if there's a cycle of relatively positioned IDs
+                    None
+                  }
             }
-        }.get
-      }
+            .filterNot { case (newId, _) => accFixed.contains(newId) }
+        }
+      if (newlyResolved.isEmpty) {
+        println(accFixed)
+        throw new RuntimeException(
+          s"Failed to resolve any new IDs this round, we're likely stuck at ${accFixed.size} IDs"
+        )
+      } else
+        newlyResolved.get(targetID) match
+          case Some(answer) => answer
+          case None         => loop(accFixed ++ newlyResolved)
     }
-
-    /** the shared logic for deciding whether to look up an ID directly or
-      * indirectly.
-      */
-    def lookup(id: ID, excluding: Set[ID]): Eval[Coord] = {
-      if (excluding.contains(id)) {
-        // we can't look it up directly if we've already tried that
-        throw new RuntimeException("Look, we're probably in trouble here.")
-      } else {
-        // try looking directly, and fall back to searching other instructions for clues
-        instructions
-          .get(id)
-          .map(loop(_, excluding + id))
-          .getOrElse {
-            // need to find the location of our missing ID via an indirect reference
-            resolveIndirectReference(id, excluding)
-          }
-      }
-    }
-
-    lookup(root, Set.empty)
+    loop(Map.empty)
   }
 
   case class ID(id: String)
@@ -119,12 +110,13 @@ object Day07 extends Day:
   object Parser:
     import fastparse.*, NoWhitespace.*
 
-    def parseInput(input: String): Map[ID, Instruction] =
+    def parseInput(input: String): Map[ID, Seq[Instruction]] =
       input.trim.linesIterator
         .map(_.trim)
         .filter(_.nonEmpty)
         .map(parseInputLine)
-        .toMap
+        .toSeq
+        .groupMap(_._1)(_._2)
 
     def parseInputLine(line: String): (ID, Instruction) =
       parse(line.trim, lineParser(using _)) match
