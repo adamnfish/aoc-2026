@@ -1,7 +1,8 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
 
 import cats.effect.IO
 import cats.effect.std.Console
+import com.adamnfish.aoc.*
 import fansi.Str
 import fs2.io.file.Files
 import fs2.{Stream, text}

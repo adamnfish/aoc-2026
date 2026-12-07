@@ -1,5 +1,6 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
 
+import com.adamnfish.aoc.repl.PerfCheck
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 

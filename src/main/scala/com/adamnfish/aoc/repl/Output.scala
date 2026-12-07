@@ -1,5 +1,6 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
 
+import com.adamnfish.aoc.repl.{Command, Inputs}
 import fansi.{Bold, Color, Str}
 import fs2.io.file.Path
 

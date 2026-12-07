@@ -1,4 +1,4 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
 
 import scala.concurrent.duration.*
 

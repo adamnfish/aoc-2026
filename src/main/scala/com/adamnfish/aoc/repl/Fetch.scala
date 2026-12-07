@@ -1,4 +1,4 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
 
 import cats.effect.IO
 import cats.effect.std.Env

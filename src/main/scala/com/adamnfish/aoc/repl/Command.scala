@@ -1,4 +1,5 @@
-package com.adamnfish.aoc
+package com.adamnfish.aoc.repl
+import com.adamnfish.aoc.repl.{Command, Part}
 
 enum Part(val number: Int):
   case One extends Part(1)

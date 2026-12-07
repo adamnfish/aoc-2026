@@ -1,6 +1,7 @@
 package com.adamnfish.aoc
 
 import com.adamnfish.aoc.days.*
+import com.adamnfish.aoc.repl.Part
 
 /** A day's solution. Each part receives the raw contents of the selected input
   * file and is responsible for parsing it.
