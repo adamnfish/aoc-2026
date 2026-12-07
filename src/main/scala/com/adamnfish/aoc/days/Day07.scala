@@ -6,48 +6,29 @@ import com.adamnfish.aoc.Utils.Coord
 object Day07 extends Day:
   def part1(input: String): String =
     val instructions = Parser.parseInput(input)
-    val tree = assembleLocationTree(ID("SHOVEL"), instructions)
-    val result = reduceLocationTree(tree)
+    val result = reduceLocationTree(ID("SHOVEL"), instructions)
     s"${result.row},${result.col}"
 
   def part2(input: String): String = ???
 
-  def assembleLocationTree(root: ID, instructions: Map[ID, Instruction]): LocationTree = {
-    def loop(instruction: Instruction): LocationTree = {
+  def reduceLocationTree(root: ID, instructions: Map[ID, Instruction]): Coord = {
+    def loop(instruction: Instruction): Coord = {
       instruction match {
         case Instruction.At(c) =>
-          LocationTree.At(c)
-        case Instruction.From(id, delta) =>
-          LocationTree.From(loop(instructions(id)), delta)
+          c
+        case Instruction.From(delta, id) =>
+          loop(instructions(id)) + delta
         case Instruction.Between(id1, id2) =>
-          LocationTree.Between(loop(instructions(id1)), loop(instructions(id2)))
+          Coord.halfwayBetween(loop(instructions(id1)), loop(instructions(id2)))
       }
     }
     loop(instructions(root))
   }
 
-  def reduceLocationTree(tree: LocationTree): Coord =
-    def loop(subtree: LocationTree): Coord = {
-      subtree match {
-        case LocationTree.At(c) =>
-          c
-        case LocationTree.From(subtree, delta) =>
-          loop(subtree) + delta
-        case LocationTree.Between(subtree1, subtree2) =>
-          Coord.halfwayBetween(loop(subtree1), loop(subtree2))
-      }
-    }
-    loop(tree)
-
-  enum LocationTree:
-    case At(c: Coord)
-    case From(subtree: LocationTree, delta: Coord)
-    case Between(subtree1: LocationTree, subtree2: LocationTree)
-
   case class ID(id: String)
   enum Instruction:
     case At(c: Coord)
-    case From(id: ID, delta: Coord)
+    case From(delta: Coord, id: ID)
     case Between(id1: ID, id2: ID)
 
   object Parser:
@@ -71,14 +52,8 @@ object Day07 extends Day:
 
     def lineParser[$: P]: P[(ID, Instruction)] =
       P(
-        Start ~ (idParser ~ " is " ~ instructionParser) ~ End
+        Start ~ (idParser ~ " is " ~ (atParser | fromParser | betweenParser)) ~ End
       )
-
-    def instructionParser[$: P]: P[Instruction] = {
-      P(
-        atParser | fromParser | betweenParser
-      )
-    }
 
     def idParser[$: P]: P[ID] =
       P(CharIn("A-Z").rep(1).!).map(ID(_))
@@ -89,7 +64,7 @@ object Day07 extends Day:
 
     def fromParser[$: P]: P[Instruction.From] =
       P(signedCoordParser ~ " from " ~ idParser)
-        .map { case (coord, id) => Instruction.From(id, coord) }
+        .map(Instruction.From(_, _))
 
     def betweenParser[$: P]: P[Instruction.Between] =
       P("between " ~ idParser ~ " and " ~ idParser)
