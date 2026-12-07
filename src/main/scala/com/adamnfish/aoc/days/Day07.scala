@@ -5,16 +5,26 @@ import cats.data.*
 import cats.syntax.all.*
 import com.adamnfish.aoc.Day
 import com.adamnfish.aoc.Utils.Coord
+import com.adamnfish.aoc.days.Day07.IndirectInstruction.ReverseBetween
 
 object Day07 extends Day:
   def part1(input: String): String =
     val instructions = Parser.parseInput(input)
     val result =
-      reduceLocationTree(ID("SHOVEL"), instructions)
-        .value // resolves the Eval to get the answer in a stack-safe way
+      reduceLocationTree(
+        ID("SHOVEL"),
+        instructions
+      ).value // resolves the Eval to get the answer in a stack-safe way
     s"${result.row},${result.col}"
 
-  def part2(input: String): String = ???
+  def part2(input: String): String =
+    val instructions = Parser.parseInput(input)
+    val result =
+      reduceLocationTree(
+        ID("X"),
+        instructions
+      ).value // resolves the Eval to get the answer in a stack-safe way
+    s"${result.row},${result.col}"
 
   /** Walks the tree of locations from the root ID (shovel) to fully resolve its
     * position.
@@ -26,22 +36,74 @@ object Day07 extends Day:
       root: ID,
       instructions: Map[ID, Instruction]
   ): Eval[Coord] = {
-    def loop(instruction: Instruction): Eval[Coord] = {
+    def loop(
+        instruction: Instruction,
+        excluding: Set[ID]
+    ): Eval[Coord] = {
       Eval.defer {
         instruction match {
           case Instruction.At(c) =>
             Eval.now(c)
           case Instruction.From(delta, id) =>
-            loop(instructions(id)).map(_ + delta)
+            lookup(id, excluding).map(_ + delta)
           case Instruction.Between(id1, id2) =>
             (
-              loop(instructions(id1)),
-              loop(instructions(id2))
+              lookup(id1, excluding),
+              lookup(id2, excluding)
             ).mapN(Coord.halfwayBetween)
         }
       }
     }
-    loop(instructions(root))
+
+    def resolveIndirectReference(
+        targetId: ID,
+        excluding: Set[ID]
+    ): Eval[Coord] = {
+      Eval.defer {
+        instructions.collectFirst {
+          case (base, Instruction.From(delta, id))
+              if id == targetId && excluding.intersect(Set(base)).isEmpty =>
+            val exclusions = excluding + targetId + base
+            resolveIndirectReference(base, exclusions).map(_ - delta)
+
+          case (base, Instruction.Between(id1: ID, id2: ID))
+              if (id1 == targetId || id2 == targetId) && excluding
+                .intersect(Set(base, id1, id2) - targetId)
+                .isEmpty =>
+            val (id, other) =
+              if (id1 == targetId) (id1, id2)
+              else (id2, id1)
+            val exclusions = excluding + targetId + base
+            (
+              resolveIndirectReference(base, exclusions),
+              lookup(other, exclusions)
+            ).mapN { (baseCoord, otherCoord) =>
+              baseCoord.scaleUp(2) - otherCoord
+            }
+        }.get
+      }
+    }
+
+    /** the shared logic for deciding whether to look up an ID directly or
+      * indirectly.
+      */
+    def lookup(id: ID, excluding: Set[ID]): Eval[Coord] = {
+      if (excluding.contains(id)) {
+        // we can't look it up directly if we've already tried that
+        throw new RuntimeException("Look, we're probably in trouble here.")
+      } else {
+        // try looking directly, and fall back to searching other instructions for clues
+        instructions
+          .get(id)
+          .map(loop(_, excluding + id))
+          .getOrElse {
+            // need to find the location of our missing ID via an indirect reference
+            resolveIndirectReference(id, excluding)
+          }
+      }
+    }
+
+    lookup(root, Set.empty)
   }
 
   case class ID(id: String)
@@ -49,6 +111,10 @@ object Day07 extends Day:
     case At(c: Coord)
     case From(delta: Coord, id: ID)
     case Between(id1: ID, id2: ID)
+
+  enum IndirectInstruction:
+    case ReverseFrom(otherId: ID, delta: Coord)
+    case ReverseBetween(middle: ID, other: ID)
 
   object Parser:
     import fastparse.*, NoWhitespace.*

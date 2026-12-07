@@ -14,10 +14,14 @@ object Utils:
 
     def scaleDown(factor: Int): Coord = Coord(row / factor, col / factor)
 
+    def scaleUp(factor: Int): Coord = Coord(row * factor, col * factor)
+
     def rotateQuarterTurnClockwise: Coord = Coord(col, -row)
 
   object Coord:
     given Ordering[Coord] = Ordering.by(c => (c.row, c.col))
+
+    val origin: Coord = Coord(0, 0)
 
     def halfwayBetween(c1: Coord, c2: Coord): Coord =
       (c1 + c2).scaleDown(2)
